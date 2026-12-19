@@ -27,6 +27,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Ohne das Secret SITE_PASSWORD bricht dieser Schritt ab; ungeschützt wird nichts veröffentlicht.
+      - name: Passwortschutz
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: node scripts/protect.mjs
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

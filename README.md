@@ -40,6 +40,30 @@ npm run preview      # dist/ lokal ausliefern (mit "-- --host" auch im Heimnetz)
 `dist/` ist rein statisch und läuft unter jedem beliebigen Pfad eines Webservers (z. B. NAS, Raspberry Pi).
 Ein Doppelklick auf `dist/index.html` (`file://`) genügt nicht, weil Browser dort keine Module und Schriften laden.
 
+### Veröffentlichen über GitHub Pages (mit Passwort)
+
+`.github/workflows/pages.yml` installiert, testet und baut die App bei jeder Änderung auf `main` und
+veröffentlicht `dist/` über GitHub Pages. Einmalig im Repository einstellen:
+
+1. *Settings → Secrets and variables → Actions → New repository secret*: Name `SITE_PASSWORD`, Wert = das
+   gewünschte Passwort (mindestens 12 Zeichen). Fehlt es, bricht der Lauf ab und nichts wird veröffentlicht.
+2. *Settings → Pages → Source*: „GitHub Actions".
+
+GitHub Pages kann den Zugriff nicht selbst beschränken. Deshalb verschlüsselt `scripts/protect.mjs` nach dem
+Build Programm und Styles (AES-256-GCM, Schlüssel per PBKDF2-SHA-256 mit 600 000 Runden) und setzt eine Seite
+davor, die das Passwort abfragt und die App im Browser entschlüsselt. „Auf diesem Gerät merken" legt den
+abgeleiteten Schlüssel im Browser ab. Passwort ändern: Secret neu setzen und den Workflow erneut starten.
+
+Was das leistet und was nicht:
+
+- Ohne Passwort lässt sich die veröffentlichte App nicht öffnen; die unverschlüsselten Dateien werden nicht
+  mit veröffentlicht.
+- Der Quelltext im Repository ist davon nicht geschützt. Ist das Repository öffentlich, kann ihn jeder lesen
+  und die App selbst bauen.
+- Wer die verschlüsselte Datei herunterlädt, kann Passwörter ohne Begrenzung durchprobieren. Der Schutz ist
+  so stark wie das Passwort – kein Wort aus dem Wörterbuch, kein Name.
+- Die Schriftdateien (frei lizenziert) liegen unverschlüsselt daneben.
+
 ### Aktualisieren
 
 Eine neue Version einfach über den vorhandenen Ordner entpacken (Dateien ersetzen) und `npm run dev` erneut
