@@ -9,7 +9,7 @@ import { WORKSPACES } from '../src/model/types';
 import { loadCurrent, saveCurrent, type KeyValueStore } from '../src/state/storage';
 import { getTemplate } from '../src/templates';
 import { PRESETS, PRESET_CATS, presetDesign } from '../src/templates/presets';
-import { scalePart } from '../src/ui/Stage';
+import { scalePart, snapAngle } from '../src/ui/Stage';
 import { fonts, inkIssues, parseSvg } from './helpers';
 
 describe('Figuren', () => {
@@ -166,5 +166,34 @@ describe('Motive speichern', () => {
     expect(back.motifs.map((m) => m.figure)).toEqual(['star', 'heart']);
     expect(back.motifs[1]).toMatchObject({ rotation: 30, op: 'cut', x: 3.5, y: -2 });
     expect(back.texts[0]!.box).toEqual(d.texts[0]!.box);
+  });
+});
+
+describe('Motive drehen', () => {
+  it('dreht um die Motivmitte: 90° vertauscht Breite und Höhe, die Mitte bleibt', () => {
+    const d = presetDesign(PRESETS.find((p) => p.id === 'w-tag-kerze')!);
+    const a = compileDesign(d, fonts).motifs[0]!;
+    const turned = { ...d, motifs: d.motifs.map((m) => ({ ...m, rotation: 90 })) };
+    const b = compileDesign(turned, fonts).motifs[0]!;
+    const size = (m: typeof a) => ({ w: m.box.maxX - m.box.minX, h: m.box.maxY - m.box.minY });
+    expect(size(b).w).toBeCloseTo(size(a).h, 3);
+    expect(size(b).h).toBeCloseTo(size(a).w, 3);
+    expect(b.center).toEqual(a.center);
+    // Die Kerze ist hoch und schmal; gedreht liegt sie quer.
+    expect(size(a).h).toBeGreaterThan(size(a).w * 1.5);
+    const svg = buildSvg(compileDesign(turned, fonts)).svg;
+    expect(svg).not.toMatch(/transform=/);
+  });
+
+  it('bringt Winkel auf (−180, 180] und rastet bei Vielfachen von 45° ein', () => {
+    expect(snapAngle(0)).toBe(0);
+    expect(snapAngle(43)).toBe(45);
+    expect(snapAngle(-3)).toBe(0);
+    expect(snapAngle(50)).toBe(50);
+    expect(snapAngle(272)).toBe(-90);
+    expect(snapAngle(-181)).toBe(180);
+    expect(snapAngle(370)).toBe(10);
+    expect(snapAngle(100 + 15, 0)).toBe(115);
+    expect(snapAngle(180 + 90, 0)).toBe(-90);
   });
 });

@@ -28,7 +28,7 @@ interface ViewBox {
   w: number;
 }
 
-type DragKind = 'pan' | 'move-part' | 'move-text' | 'move-motif' | 'scale';
+type DragKind = 'pan' | 'move-part' | 'move-text' | 'move-motif' | 'scale' | 'rotate';
 
 interface Drag {
   kind: DragKind;
@@ -45,6 +45,20 @@ interface Drag {
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
 let dragCounter = 0;
+
+/**
+ * Winkel in Grad auf (−180, 180] bringen und in der Nähe von Vielfachen von 45° einrasten,
+ * damit sich gerade und diagonale Lagen beim Ziehen leicht treffen lassen.
+ */
+export function snapAngle(deg: number, catchDeg = 4): number {
+  let a = Math.round(deg) % 360;
+  if (a > 180) a -= 360;
+  if (a <= -180) a += 360;
+  const near = Math.round(a / 45) * 45;
+  if (Math.abs(a - near) <= catchDeg) a = near;
+  if (a === -180) a = 180;
+  return a === 0 ? 0 : a;
+}
 
 /** Skaliert das Teil samt Texten und Motiven um den Faktor f um seine Mitte. */
 export function scalePart(design: Design, f: number): Design {
@@ -203,7 +217,10 @@ export function Stage({ design, compiled, selection, warning, series, onSelect, 
     const hit = inSeries ? null : ((e.target as Element).closest('[data-hit]')?.getAttribute('data-hit') ?? null);
     let kind: DragKind = 'pan';
     let target: string | null = null;
-    if (hit === 'handle') {
+    if (hit === 'rotate') {
+      kind = 'rotate';
+      target = selection;
+    } else if (hit === 'handle') {
       kind = 'scale';
       target = selection;
     } else if (hit === 'part') {
@@ -216,7 +233,7 @@ export function Stage({ design, compiled, selection, warning, series, onSelect, 
       kind = 'move-motif';
       target = hit.slice(6);
     }
-    if (kind !== 'pan' && kind !== 'scale') onSelect(target);
+    if (kind !== 'pan' && kind !== 'scale' && kind !== 'rotate') onSelect(target);
     drag.current = {
       kind,
       pointerId: e.pointerId,
@@ -293,9 +310,20 @@ export function Stage({ design, compiled, selection, warning, series, onSelect, 
       onChange({ ...d.design, motifs: d.design.motifs.map((m) => (m.id === m0.id ? { ...m, x, y } : m)) }, d.key);
       return;
     }
-    // Skalieren: Abstand des Zeigers zur Mitte des Elements bestimmt den Faktor.
     const now = toMm(e.clientX, e.clientY, d.startVb);
     const cm = d.compiled.motifs.find((m) => m.id === d.target);
+    if (d.kind === 'rotate') {
+      // Drehen: Der Winkel des Zeigers um die Motivmitte wird auf die Ausgangsdrehung addiert.
+      const m0 = d.design.motifs.find((m) => m.id === d.target);
+      if (!cm || !m0) return;
+      const c = { x: d.design.pos.x + cm.center.x, y: d.design.pos.y + cm.center.y };
+      const a0 = Math.atan2(d.startMm.y - c.y, d.startMm.x - c.x);
+      const a1 = Math.atan2(now.y - c.y, now.x - c.x);
+      const rotation = snapAngle(m0.rotation + ((a1 - a0) * 180) / Math.PI);
+      onChange({ ...d.design, motifs: d.design.motifs.map((m) => (m.id === m0.id ? { ...m, rotation } : m)) }, d.key);
+      return;
+    }
+    // Skalieren: Abstand des Zeigers zur Mitte des Elements bestimmt den Faktor.
     if (cm) {
       const c = { x: d.design.pos.x + cm.center.x, y: d.design.pos.y + cm.center.y };
       const f = Math.hypot(now.x - c.x, now.y - c.y) / Math.max(0.5, Math.hypot(d.startMm.x - c.x, d.startMm.y - c.y));
@@ -477,6 +505,27 @@ export function Stage({ design, compiled, selection, warning, series, onSelect, 
                   <circle cx={x} cy={y} r={handleR} className="handle-dot" strokeWidth={2 * mmPerPx} />
                 </g>
               ))}
+              {selMotif &&
+                (() => {
+                  // Drehgriff über der Mitte der Oberkante
+                  const x = (selBox.minX + selBox.maxX) / 2;
+                  const top = selBox.minY - padSel;
+                  const y = top - 26 * mmPerPx;
+                  const r = handleR * 1.25;
+                  return (
+                    <g data-hit="rotate" className="handle-rot">
+                      <title>Drehen</title>
+                      <line x1={x} y1={top} x2={x} y2={y} className="sel-box" strokeWidth={1.5 * mmPerPx} />
+                      <circle cx={x} cy={y} r={handleR * 3.2} fill="transparent" />
+                      <circle cx={x} cy={y} r={r} className="handle-dot" strokeWidth={2 * mmPerPx} />
+                      <path
+                        d={`M${x - r * 0.45} ${y + r * 0.1}A${r * 0.46} ${r * 0.46} 0 1 1 ${x + r * 0.2} ${y + r * 0.42}`}
+                        className="handle-rot-icon"
+                        strokeWidth={1.4 * mmPerPx}
+                      />
+                    </g>
+                  );
+                })()}
             </g>
           )}
           <text

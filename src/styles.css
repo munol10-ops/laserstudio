@@ -1066,3 +1066,14 @@ code {
   height: 16px;
   flex: 0 0 auto;
 }
+
+.handle-rot {
+  cursor: grab;
+}
+
+.handle-rot-icon {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  pointer-events: none;
+}

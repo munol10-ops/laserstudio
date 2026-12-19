@@ -5,6 +5,7 @@ import { toD } from '../geo/path';
 import { createMotif } from '../model/defaults';
 import { OP_COLOR, OP_LABEL, type Design, type Motif, type Op } from '../model/types';
 import { NumField, Section, Segmented } from './controls';
+import { snapAngle } from './Stage';
 
 type Update = (next: Design, key?: string) => void;
 
@@ -93,7 +94,7 @@ export function MotifPanel({
         )}
         <p className="hint">
           {motif
-            ? 'Tippe unten eine Figur an, um das gewählte Motiv zu tauschen. In der Vorschau lässt es sich ziehen und an den Ecken skalieren.'
+            ? 'Tippe unten eine Figur an, um das gewählte Motiv zu tauschen. In der Vorschau lässt es sich ziehen, an den Ecken skalieren und am runden Griff drehen.'
             : full
               ? `Mehr als ${MAX_MOTIFS} Motive sind nicht möglich.`
               : 'Tippe eine Figur an, um sie als Motiv einzufügen.'}
@@ -149,7 +150,29 @@ export function MotifPanel({
             <NumField label="Versatz X" value={motif.x} min={-500} max={500} step={0.5} onChange={(x) => setMotif({ x }, 'x')} />
             <NumField label="Versatz Y" value={motif.y} min={-500} max={500} step={0.5} onChange={(y) => setMotif({ y }, 'y')} />
           </div>
-          <p className="hint">Der Versatz bezieht sich auf die Mitte des Teils.</p>
+          <div className="field">
+            <span className="field-label">Schnell drehen</span>
+            <div className="row">
+              {[-90, -15, 15, 90].map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  className="btn btn-small"
+                  aria-label={`${Math.abs(step)} Grad ${step < 0 ? 'gegen den' : 'im'} Uhrzeigersinn drehen`}
+                  onClick={() => setMotif({ rotation: snapAngle(motif.rotation + step, 0) }, `rot${step}`)}
+                >
+                  {step < 0 ? '↺' : '↻'} {Math.abs(step)}°
+                </button>
+              ))}
+              <button type="button" className="btn btn-small" disabled={motif.rotation === 0} onClick={() => setMotif({ rotation: 0 }, 'rot0')}>
+                Gerade
+              </button>
+            </div>
+          </div>
+          <p className="hint">
+            In der Vorschau drehst du das Motiv am runden Griff über dem Auswahlrahmen; bei 0°, 45°, 90° … rastet es ein. Der Versatz
+            bezieht sich auf die Mitte des Teils.
+          </p>
           <div className="row">
             <button type="button" className="btn" onClick={() => setMotif({ x: 0, y: 0 }, 'center')}>
               In die Mitte des Teils

@@ -148,7 +148,8 @@ es an seiner Position über den Rand, warnt die App in der Vorschau und im Expor
   Wolke, Mond, Krone, Knochen, Osterei, Hase, Kürbis, Gespenst …). Figurenformen haben nur eine Breite, die
   Höhe folgt aus der Figur; das Loch sitzt in einer Öse oder im Körper.
 - **Motive:** rund 75 Figuren (Sterne, Schneeflocken, Tanne, Glocke, Herz, Ringe, Pfote, Tasse, Haus …) im
-  Reiter „Dekor". Figur antippen = einfügen; in der Vorschau ziehen und an den Ecken skalieren; Größe, Drehung,
+  Reiter „Dekor". Figur antippen = einfügen; in der Vorschau ziehen, an den Ecken skalieren und am runden
+  Griff über dem Auswahlrahmen drehen (rastet bei Vielfachen von 45° ein); Größe, Drehung (auch per Knopf ±15°/±90°),
   Position und Gravieren / Ritzen / Schneiden je Motiv. Alle Figuren sind in dieser App als Pfade gezeichnet
   (`src/art/figures.ts`), es werden keine fremden Cliparts oder Bilder verwendet.
 - **Form:** Maße in mm, Eckenradius, Aufhängeloch (Position, Durchmesser, Steg zum Rand).
